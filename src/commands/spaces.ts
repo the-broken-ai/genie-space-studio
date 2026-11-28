@@ -208,6 +208,18 @@ async function updateSidecarAfterPush(
   await writeSpaceMeta(uri, next);
 }
 
+/** The space as the workspace stored it after an update, falling back to the one that was sent. */
+function storedSpace(updated: GenieSpace, sent: SerializedSpace): SerializedSpace {
+  if (updated.serialized_space) {
+    try {
+      return parseSerializedSpace(updated.serialized_space);
+    } catch {
+      // Fall through: an unreadable echo must not fail a push that succeeded.
+    }
+  }
+  return sent;
+}
+
 async function patchSpace(
   client: GenieClient,
   uri: vscode.Uri,
@@ -221,9 +233,10 @@ async function patchSpace(
       ...(etag ? { etag } : {}),
     }),
   );
-  // Keep local and remote byte-comparable: canonicalize the file and save it after a successful push.
+  // Keep local and remote byte-comparable. The workspace re-splits text into lines when it saves a
+  // space, so write what it returned (when it returned the space) instead of what was sent.
   const document = await vscode.workspace.openTextDocument(uri);
-  const formatted = formatGeniespaceFile(space);
+  const formatted = formatGeniespaceFile(storedSpace(updated, space));
   if (document.getText() !== formatted) {
     const edit = new vscode.WorkspaceEdit();
     edit.replace(uri, fullDocumentRange(document), formatted);

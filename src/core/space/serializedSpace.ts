@@ -275,6 +275,50 @@ export function formatGeniespaceFile(space: SerializedSpace): string {
   return `${JSON.stringify(canonicalize(space), null, 2)}\n`;
 }
 
+// ------------------------------------------------------- text line arrays
+
+/**
+ * Fields the workspace stores as "text split into lines". Verified against a live workspace for
+ * text instructions, sample/example/benchmark questions, example and snippet SQL, benchmark answers,
+ * usage guidance, instructions, comments and table/column descriptions: when a space is saved it
+ * joins the strings of such an array and splits the text again after every newline, so ["a", "b"]
+ * comes back as ["ab"] and ["a", "\nb"] as ["a\n", "b"]. Not touched: `synonyms` (a real list) and
+ * a join spec's `sql` (two elements: the condition and the relationship type).
+ */
+const TEXT_LINE_KEYS = new Set(['content', 'question', 'sql', 'instruction', 'comment', 'description', 'usage_guidance']);
+
+/** Re-splits text the way the workspace does: join, then one entry per line, each keeping its "\n". */
+export function normalizeTextLines(parts: string[]): string[] {
+  return parts.join('').match(/[^\n]*\n|[^\n]+$/g) ?? [];
+}
+
+function normalizeTextValue(value: unknown, key?: string, inJoinSpec = false): unknown {
+  if (Array.isArray(value)) {
+    // A join spec's `sql` is [condition, relationship type], two separate strings, not lines of text.
+    const isJoinSql = inJoinSpec && key === 'sql';
+    if (key && !isJoinSql && TEXT_LINE_KEYS.has(key) && value.every((part): part is string => typeof part === 'string')) {
+      return normalizeTextLines(value);
+    }
+    return value.map((item) => normalizeTextValue(item, undefined, inJoinSpec));
+  }
+  if (isPlainObject(value)) {
+    const next: Record<string, unknown> = {};
+    for (const [name, child] of Object.entries(value)) {
+      next[name] = normalizeTextValue(child, name, inJoinSpec || name === 'join_specs');
+    }
+    return next;
+  }
+  return value;
+}
+
+/**
+ * A copy of the space with every line-array field normalized like the workspace does it. Use it to
+ * compare a local file with a remote space without reporting differences in where lines were split.
+ */
+export function normalizeTextArrays(space: SerializedSpace): SerializedSpace {
+  return normalizeTextValue(space) as SerializedSpace;
+}
+
 // ------------------------------------------------------------------ IDs
 
 /** 1582-10-15, the start of the Gregorian calendar and the UUID epoch. */

@@ -345,3 +345,44 @@ test('retryAfterMs parses seconds and HTTP dates', () => {
   assert.equal(retryAfterMs(undefined, 0), undefined);
   assert.equal(retryAfterMs('garbage', 0), undefined);
 });
+
+// Shape captured from a live Databricks Free Edition workspace on 2026-11-28 for a wrong PAT:
+// HTTP 403 {"error_code":403,"message":"Invalid access token. [ReqId: ...]"}
+test('a rejected PAT (403, numeric error_code) becomes a string code with a hint, and is not retried', async () => {
+  const { client, calls } = makeClient(() =>
+    jsonResponse({ error_code: 403, message: 'Invalid access token. [ReqId: 1234]' }, 403),
+  );
+  await assert.rejects(
+    () => client.me(),
+    (err: unknown) => {
+      assert.ok(err instanceof DatabricksApiError);
+      assert.equal(err.status, 403);
+      assert.equal(err.errorCode, '403');
+      assert.match(err.message, /Invalid access token\./);
+      assert.match(err.message, /wrong, expired or revoked/);
+      return true;
+    },
+  );
+  assert.equal(calls.length, 1);
+});
+
+test('an etag conflict from a live workspace (409 ABORTED) is recognised', async () => {
+  const { etagConflict } = await import('../src/core/api/errors');
+  const { client } = makeClient(() =>
+    jsonResponse(
+      {
+        error_code: 'ABORTED',
+        message:
+          'Space configuration has been modified since this export was taken. Re-export the space and merge your changes, or omit the etag to skip conflict detection.',
+      },
+      409,
+    ),
+  );
+  await assert.rejects(
+    () => client.updateSpace('s1', { serialized_space: '{}', etag: 'old' }),
+    (err: unknown) => {
+      assert.equal(etagConflict(err), true);
+      return true;
+    },
+  );
+});

@@ -498,14 +498,20 @@ export class GenieClient {
     let message = text.slice(0, 1000);
     let errorCode: string | undefined;
     try {
-      const body = JSON.parse(text) as { error_code?: string; message?: string; error?: string; details?: unknown };
-      errorCode = body.error_code;
+      const body = JSON.parse(text) as { error_code?: string | number; message?: string; error?: string; details?: unknown };
+      // The gateway answers a rejected token with {"error_code": 403 (a number), "message": ...}.
+      errorCode = body.error_code === undefined || body.error_code === null ? undefined : String(body.error_code);
       message = body.message ?? body.error ?? message;
     } catch {
       // Plain-text error body.
     }
     if (!message.trim()) {
       message = `Databricks returned HTTP ${status}.`;
+    }
+    if (status === 403 && /invalid access token/i.test(message)) {
+      // Seen on a real workspace: a wrong, expired or revoked PAT is a 403, not a 401, so the token
+      // is not refreshed and the bare message gives no hint about the cause.
+      message = `${message.trim()} The token in this profile is wrong, expired or revoked. Create a new one and update the profile.`;
     }
     return new DatabricksApiError(redact(message), status, errorCode, path);
   }

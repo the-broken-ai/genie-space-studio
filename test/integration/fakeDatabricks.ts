@@ -46,6 +46,24 @@ interface StoredMessage {
   polls: number;
 }
 
+const LINE_ARRAY_KEYS = new Set(['content', 'question', 'sql', 'instruction', 'comment', 'description', 'usage_guidance']);
+
+/** Mimics the workspace: join a line array and split it again after every newline (not join spec sql pairs). */
+function resplitLineArrays(value: unknown, key?: string, inJoinSpec = false): unknown {
+  if (Array.isArray(value)) {
+    if (key && !(inJoinSpec && key === 'sql') && LINE_ARRAY_KEYS.has(key) && value.every((part) => typeof part === 'string')) {
+      return (value.join('') as string).match(/[^\n]*\n|[^\n]+$/g) ?? [];
+    }
+    return value.map((item) => resplitLineArrays(item, undefined, inJoinSpec));
+  }
+  if (typeof value === 'object' && value !== null) {
+    return Object.fromEntries(
+      Object.entries(value).map(([name, child]) => [name, resplitLineArrays(child, name, inJoinSpec || name === 'join_specs')]),
+    );
+  }
+  return value;
+}
+
 const STATEMENT = {
   statement_id: '01ef3ec6-2a9b-1f2e-9c4d-5a6b7c8d9e0f',
   status: { state: 'SUCCEEDED' },
@@ -281,7 +299,8 @@ export async function startFakeDatabricks(options: FakeDatabricksOptions): Promi
           return;
         }
         if (typeof body.serialized_space === 'string') {
-          space.serialized_space = body.serialized_space;
+          // A real workspace re-splits line arrays when it stores a space (verified on Databricks Free Edition).
+          space.serialized_space = JSON.stringify(resplitLineArrays(JSON.parse(body.serialized_space)), null, 2);
         }
         if (typeof body.title === 'string') {
           space.title = body.title;

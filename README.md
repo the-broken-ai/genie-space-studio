@@ -7,9 +7,9 @@ Edit, version, validate, diff and chat with Databricks **Genie spaces** (also ca
 > Repository: <https://github.com/the-broken-ai/genie-space-studio> ·
 > Issues: <https://github.com/the-broken-ai/genie-space-studio/issues>
 
-> **Status:** preview. This release has been tested with unit tests and a VS Code
-> extension-host suite against a fake Databricks server built from the official API
-> reference. It has **not yet been tested against a live Databricks workspace**.
+> **Status:** preview. Tested with unit tests, a VS Code extension-host suite against a fake Databricks
+> server, and a live run (`npm run test:live`) against one **Databricks Free Edition (AWS)** workspace with a
+> personal access token. Not yet tested with OAuth, Azure, Windows or macOS.
 
 This extension exists because Genie spaces have no usable "as code" workflow in VS Code: there is no copy/paste
 between spaces, no reviewable text representation of instructions and examples, and no diff before a change goes
@@ -275,9 +275,10 @@ Verified by the checks in this repository:
 
 Not verified yet:
 
-- Nothing has been run against a live Databricks workspace, so real authentication (PAT, OAuth M2M, Azure service
-  principal, Azure CLI, `databricks auth token`), permission edge cases and the Beta evaluation endpoints are
-  untested against production behaviour.
+- Live run on 2026-11-28 against Databricks Free Edition (AWS, PAT from a CLI profile): create from file, pull,
+  edit, validate, etag push, a real stale-etag conflict (HTTP 409 `ABORTED`), chat with follow-ups, benchmarks
+  (Beta), diff, clone, trash. Still untested live: OAuth M2M, Azure service principal / Azure CLI,
+  `databricks auth token` profiles, permission edge cases (a space you cannot edit), Azure and GCP workspaces.
 - The sidebar and webview were exercised through their providers and protocol, not pixel-reviewed in every theme.
 - The extension-host suite runs on Linux (under `xvfb-run`); Windows and macOS were not run.
 
@@ -290,6 +291,8 @@ npm run lint
 npm test                    # node:test unit tests, no network
 npm run build
 xvfb-run -a npm run test:integration   # downloads VS Code into .vscode-test/
+# Optional, needs a real workspace: creates one space, then trashes it
+GENIE_LIVE_PROFILE=<profile> xvfb-run -a npm run test:live
 npx @vscode/vsce package --no-dependencies
 ```
 

@@ -7,6 +7,8 @@ import {
   canonicalize,
   formatGeniespaceFile,
   newId,
+  normalizeTextArrays,
+  normalizeTextLines,
   parseSerializedSpace,
   SerializedSpace,
   sqlToLines,
@@ -333,4 +335,69 @@ test('addExampleSql appends canonically and splits SQL into lines', () => {
   // The original space is not mutated.
   assert.equal(space.instructions?.example_question_sqls?.length, 1);
   assert.deepEqual(sqlToLines('a\r\nb\n\n'), ['a\n', 'b']);
+});
+
+// Expected values below were observed on a live Databricks Free Edition workspace on 2026-11-28:
+// PATCH a space with the left-hand array and read the right-hand array back.
+test('normalizeTextLines re-splits text the way a real workspace stores it', () => {
+  const observed: Array<[string[], string[]]> = [
+    [['x', 'y'], ['xy']],
+    [['x\ny'], ['x\n', 'y']],
+    [['x\n\n', 'y'], ['x\n', '\n', 'y']],
+    [['x\n'], ['x\n']],
+    [['', 'x'], ['x']],
+    [['a\nb\n', 'c\n'], ['a\n', 'b\n', 'c\n']],
+    [['\nlead'], ['\n', 'lead']],
+    [['x\r\ny'], ['x\r\n', 'y']],
+    [['one\n', 'two\n', 'three'], ['one\n', 'two\n', 'three']],
+  ];
+  for (const [sent, stored] of observed) {
+    assert.deepEqual(normalizeTextLines(sent), stored, JSON.stringify(sent));
+  }
+  assert.deepEqual(normalizeTextLines([]), []);
+});
+
+test('normalizeTextArrays only touches text line arrays and keeps other lists as they are', () => {
+  const space: SerializedSpace = {
+    version: 2,
+    instructions: { text_instructions: [{ id: id(1), content: ['a', '\nb'] }] },
+    config: { sample_questions: [{ id: id(2), question: ['q1', ' q2'] }] },
+    data_sources: { tables: [{ identifier: 'c.s.t', column_configs: [{ column_name: 'x', synonyms: ['a', 'b'] }] }] },
+  };
+  const normalized = normalizeTextArrays(space);
+  assert.deepEqual(normalized.instructions?.text_instructions?.[0].content, ['a\n', 'b']);
+  assert.deepEqual(normalized.config?.sample_questions?.[0].question, ['q1 q2']);
+  assert.deepEqual((normalized.data_sources?.tables?.[0].column_configs?.[0] as { synonyms: string[] }).synonyms, ['a', 'b']);
+  assert.deepEqual(space.instructions?.text_instructions?.[0].content, ['a', '\nb'], 'the input is not modified');
+});
+
+test('normalizeTextArrays leaves a join spec sql pair alone but normalizes its comment and instruction', () => {
+  const joinSql = ['`a`.`k` = `b`.`k`', '--rt=FROM_RELATIONSHIP_TYPE_MANY_TO_ONE--'];
+  const space: SerializedSpace = {
+    version: 2,
+    instructions: {
+      join_specs: [{ id: id(3), left: { identifier: 'c.s.a', alias: 'a' }, right: { identifier: 'c.s.b', alias: 'b' }, sql: [...joinSql], comment: ['join', '\nthem'], instruction: ['use', '\nit'] }],
+      sql_snippets: { filters: [{ id: id(4), sql: ['x', '> 1'] }] },
+    },
+  };
+  const normalized = normalizeTextArrays(space);
+  const join = normalized.instructions?.join_specs?.[0];
+  assert.deepEqual(join?.sql, joinSql);
+  assert.deepEqual(join?.comment, ['join\n', 'them']);
+  assert.deepEqual(join?.instruction, ['use\n', 'it']);
+  assert.deepEqual(normalized.instructions?.sql_snippets?.filters?.[0].sql, ['x> 1'], 'snippet sql is line text');
+});
+
+test('diffSpaces ignores differences in where text lines are split', () => {
+  const local: SerializedSpace = {
+    version: 2,
+    instructions: { text_instructions: [{ id: id(1), content: ['Use cents.', '\nRound fares.'] }] },
+  };
+  const remote: SerializedSpace = {
+    version: 2,
+    instructions: { text_instructions: [{ id: id(1), content: ['Use cents.\n', 'Round fares.'] }] },
+  };
+  assert.equal(diffIsEmpty(diffSpaces(local, remote)), true);
+  remote.instructions!.text_instructions![0].content = ['Use cents.\n', 'Round fares to 2 places.'];
+  assert.deepEqual(diffSpaces(local, remote).textInstructions.changed.length, 1);
 });

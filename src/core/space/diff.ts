@@ -1,4 +1,4 @@
-import { canonicalize, isPlainObject, SerializedSpace } from './serializedSpace';
+import { canonicalize, isPlainObject, normalizeTextArrays, SerializedSpace } from './serializedSpace';
 
 export interface ChangeSet {
   added: string[];
@@ -125,8 +125,9 @@ function connectionKey(item: unknown): string | undefined {
  * so formatting differences alone never show up as changes. Entries are labelled semantically.
  */
 export function diffSpaces(local: SerializedSpace, remote: SerializedSpace): SpaceDiff {
-  const left = canonicalize(local);
-  const right = canonicalize(remote);
+  // The workspace re-splits text into lines when it stores a space, so compare normalized text.
+  const left = canonicalize(normalizeTextArrays(local));
+  const right = canonicalize(normalizeTextArrays(remote));
   return {
     versionChanged: left.version !== right.version,
     tables: compareCollection(

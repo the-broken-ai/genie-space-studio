@@ -2,6 +2,14 @@
 
 ## 0.1.0 (unreleased)
 
+Fixes from the first live run (Databricks Free Edition):
+
+- After a push the local file now matches what the workspace stored. The workspace re-splits text into lines
+  (`["a", "\nb"]` is stored as `["a\n", "b"]`), so the old behaviour left the file "different" and every
+  second push offered changes that were not there. Diffs also ignore where text lines are split.
+- A rejected token (HTTP 403 with a numeric `error_code`) now gets a string code and a hint to renew the token.
+- New optional `npm run test:live` suite that drives the real extension against a real workspace.
+
 - Initial release.
 - Pull, edit, validate, format, diff and push Genie spaces as `*.geniespace.json` files with
   etag-protected updates and a `*.genie-meta.json` sidecar.

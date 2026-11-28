@@ -5,7 +5,7 @@ import * as vscode from 'vscode';
 import { pullSpaceToWorkspace, pushSpaceFile, type PushConflict } from '../../../src/commands/spaces';
 import { ChatSession, type ChatEvent } from '../../../src/core/chat/chatSession';
 import { contentHash } from '../../../src/core/space/meta';
-import { formatGeniespaceFile, parseSerializedSpace } from '../../../src/core/space/serializedSpace';
+import { formatGeniespaceFile, normalizeTextArrays, parseSerializedSpace } from '../../../src/core/space/serializedSpace';
 import type { GenieStudioApi } from '../../../src/extension';
 
 interface AnyNode {
@@ -187,8 +187,10 @@ suite('Iteration 3 extension-host smoke test', () => {
       /Round all monetary values to cents\./,
     );
 
-    const canonical = formatGeniespaceFile(pushed);
-    assert.equal(await fs.readFile(file.fsPath, 'utf8'), canonical, 'the local file is canonical after push');
+    // The workspace re-splits text into lines on save; the local file must match what it stored.
+    const canonical = formatGeniespaceFile(normalizeTextArrays(pushed));
+    assert.equal(await fs.readFile(file.fsPath, 'utf8'), canonical, 'the local file matches the stored space after push');
+    assert.equal(await pushSpaceFile(api.studio, file, { confirm: false }), false, 'a second push has nothing to send');
     const metaPath = file.fsPath.replace(/\.geniespace\.json$/, '.genie-meta.json');
     const meta = JSON.parse(await fs.readFile(metaPath, 'utf8')) as Record<string, unknown>;
     assert.equal(meta.etag, 'etag-2', 'the sidecar records the new etag');
