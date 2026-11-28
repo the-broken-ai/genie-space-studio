@@ -1,0 +1,291 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/the-broken-ai/genie-space-studio/raw/main/schemas/geniespace.schema.json",
+  "title": "Databricks Genie space (serialized_space v2)",
+  "description": "The configuration of a Databricks Genie space as written by `databricks bundle generate genie-space`. Unknown fields are allowed so new server fields do not produce false errors.",
+  "type": "object",
+  "required": ["version"],
+  "properties": {
+    "version": {
+      "description": "Schema version. Use 2 for new spaces.",
+      "const": 2
+    },
+    "config": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "sample_questions": {
+          "type": "array",
+          "maxItems": 10000,
+          "items": { "$ref": "#/definitions/sampleQuestion" }
+        }
+      }
+    },
+    "data_sources": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "tables": {
+          "type": "array",
+          "maxItems": 10000,
+          "items": { "$ref": "#/definitions/table" }
+        },
+        "metric_views": {
+          "type": "array",
+          "maxItems": 10000,
+          "items": { "$ref": "#/definitions/table" }
+        },
+        "mcp_connections": {
+          "type": "array",
+          "maxItems": 10000,
+          "items": { "$ref": "#/definitions/mcpConnection" }
+        }
+      }
+    },
+    "instructions": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "text_instructions": {
+          "type": "array",
+          "maxItems": 1,
+          "items": { "$ref": "#/definitions/textInstruction" }
+        },
+        "example_question_sqls": {
+          "type": "array",
+          "maxItems": 10000,
+          "items": { "$ref": "#/definitions/exampleQuestionSql" }
+        },
+        "sql_functions": {
+          "type": "array",
+          "maxItems": 10000,
+          "items": { "$ref": "#/definitions/sqlFunction" }
+        },
+        "join_specs": {
+          "type": "array",
+          "maxItems": 10000,
+          "items": { "$ref": "#/definitions/joinSpec" }
+        },
+        "sql_snippets": { "$ref": "#/definitions/sqlSnippets" }
+      }
+    },
+    "benchmarks": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "questions": {
+          "type": "array",
+          "maxItems": 10000,
+          "items": { "$ref": "#/definitions/benchmarkQuestion" }
+        }
+      }
+    }
+  },
+  "additionalProperties": true,
+  "definitions": {
+    "id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$",
+      "description": "32-character lowercase hexadecimal id."
+    },
+    "textArray": {
+      "type": "array",
+      "maxItems": 10000,
+      "items": { "type": "string", "maxLength": 25000 }
+    },
+    "sampleQuestion": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["id", "question"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "question": { "$ref": "#/definitions/textArray" }
+      }
+    },
+    "columnConfig": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["column_name"],
+      "properties": {
+        "column_name": { "type": "string" },
+        "description": { "$ref": "#/definitions/textArray" },
+        "synonyms": { "$ref": "#/definitions/textArray" },
+        "enable_format_assistance": { "type": "boolean" },
+        "enable_entity_matching": { "type": "boolean" },
+        "exclude": { "type": "boolean" }
+      }
+    },
+    "table": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["identifier"],
+      "properties": {
+        "identifier": {
+          "type": "string",
+          "description": "Three-level catalog.schema.table identifier."
+        },
+        "description": { "$ref": "#/definitions/textArray" },
+        "column_configs": {
+          "type": "array",
+          "maxItems": 10000,
+          "items": { "$ref": "#/definitions/columnConfig" }
+        }
+      }
+    },
+    "mcpConnection": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["connection_name"],
+      "properties": {
+        "connection_name": { "type": "string" },
+        "guidance": { "type": "string" },
+        "disabled_tools": {
+          "type": "array",
+          "maxItems": 10000,
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "textInstruction": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["id", "content"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "content": { "$ref": "#/definitions/textArray" }
+      }
+    },
+    "exampleParameter": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string" },
+        "type_hint": { "type": "string" },
+        "description": { "$ref": "#/definitions/textArray" },
+        "default_value": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "values": {
+              "type": "array",
+              "maxItems": 10000,
+              "items": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "exampleQuestionSql": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["id", "question", "sql"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "question": { "$ref": "#/definitions/textArray" },
+        "sql": { "$ref": "#/definitions/textArray" },
+        "parameters": {
+          "type": "array",
+          "maxItems": 10000,
+          "items": { "$ref": "#/definitions/exampleParameter" }
+        },
+        "usage_guidance": { "$ref": "#/definitions/textArray" }
+      }
+    },
+    "sqlFunction": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["id", "identifier"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "identifier": { "type": "string" }
+      }
+    },
+    "joinSide": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["identifier", "alias"],
+      "properties": {
+        "identifier": { "type": "string" },
+        "alias": { "type": "string" }
+      }
+    },
+    "joinSpec": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["id", "left", "right", "sql"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "left": { "$ref": "#/definitions/joinSide" },
+        "right": { "$ref": "#/definitions/joinSide" },
+        "sql": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "type": "string", "maxLength": 25000 },
+          "description": "The join condition followed by --rt=FROM_RELATIONSHIP_TYPE_<CARDINALITY>--."
+        },
+        "comment": { "$ref": "#/definitions/textArray" },
+        "instruction": { "$ref": "#/definitions/textArray" }
+      }
+    },
+    "sqlSnippet": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["id", "sql"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "alias": { "type": "string" },
+        "sql": { "$ref": "#/definitions/textArray" },
+        "display_name": { "type": "string" },
+        "synonyms": { "$ref": "#/definitions/textArray" },
+        "instruction": { "$ref": "#/definitions/textArray" }
+      }
+    },
+    "sqlSnippets": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "filters": {
+          "type": "array",
+          "maxItems": 10000,
+          "items": { "$ref": "#/definitions/sqlSnippet" }
+        },
+        "expressions": {
+          "type": "array",
+          "maxItems": 10000,
+          "items": { "$ref": "#/definitions/sqlSnippet" }
+        },
+        "measures": {
+          "type": "array",
+          "maxItems": 10000,
+          "items": { "$ref": "#/definitions/sqlSnippet" }
+        }
+      }
+    },
+    "benchmarkAnswer": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["format", "content"],
+      "properties": {
+        "format": { "const": "SQL" },
+        "content": { "$ref": "#/definitions/textArray" }
+      }
+    },
+    "benchmarkQuestion": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["id", "question", "answer"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "question": { "$ref": "#/definitions/textArray" },
+        "answer": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1,
+          "items": { "$ref": "#/definitions/benchmarkAnswer" }
+        }
+      }
+    }
+  }
+}

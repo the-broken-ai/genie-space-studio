@@ -1,0 +1,17 @@
+.vscode/**
+.freebuff/**
+src/**
+test/**
+out/**
+scripts/**
+.vscode-test/**
+docs/**
+node_modules/**
+**/*.map
+tsconfig*.json
+esbuild.mjs
+eslint.config.mjs
+PROMPT.md
+NOTES.md
+.gitignore
+*.vsix

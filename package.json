@@ -1,0 +1,432 @@
+{
+  "name": "genie-space-studio",
+  "displayName": "Genie Space Studio for Databricks",
+  "description": "Edit, version, validate, diff and chat with Databricks Genie spaces from VS Code. Unofficial, not affiliated with Databricks.",
+  "version": "0.1.0",
+  "publisher": "the-broken-ai",
+  "license": "MIT",
+  "private": true,
+  "icon": "media/icon.png",
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "categories": [
+    "Other",
+    "Data Science"
+  ],
+  "keywords": [
+    "databricks",
+    "genie",
+    "genie-space",
+    "ai-bi",
+    "text-to-sql",
+    "unity-catalog"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/the-broken-ai/genie-space-studio.git"
+  },
+  "homepage": "https://github.com/the-broken-ai/genie-space-studio#readme",
+  "bugs": {
+    "url": "https://github.com/the-broken-ai/genie-space-studio/issues"
+  },
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "workspaceContains:**/*.geniespace.json",
+    "onStartupFinished"
+  ],
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc -p . --noEmit",
+    "lint": "eslint src test",
+    "pretest": "tsc -p tsconfig.test.json",
+    "test": "node --test \"out/test/*.test.js\"",
+    "test:integration": "npm run build && tsc -p tsconfig.test.json && node out/test/integration/runTest.js",
+    "vscode:prepublish": "node esbuild.mjs --production",
+    "package": "vsce package --no-dependencies"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^20.17.6",
+    "@types/vscode": "1.95.0",
+    "@vscode/test-electron": "^2.4.1",
+    "@vscode/vsce": "^3.2.1",
+    "esbuild": "^0.24.0",
+    "eslint": "^9.15.0",
+    "mocha": "^10.8.2",
+    "typescript": "^5.6.3",
+    "typescript-eslint": "^8.15.0"
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "genieStudio.selectProfile",
+        "title": "Select Workspace Profile",
+        "category": "Genie",
+        "icon": "$(account)"
+      },
+      {
+        "command": "genieStudio.connectWithPat",
+        "title": "Connect with Host and PAT",
+        "category": "Genie",
+        "icon": "$(plug)"
+      },
+      {
+        "command": "genieStudio.listSpaces",
+        "title": "List Spaces",
+        "category": "Genie"
+      },
+      {
+        "command": "genieStudio.refreshWorkspaces",
+        "title": "Refresh Sidebar",
+        "category": "Genie",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "genieStudio.pullSpace",
+        "title": "Pull Space to File",
+        "category": "Genie",
+        "icon": "$(cloud-download)"
+      },
+      {
+        "command": "genieStudio.pushSpace",
+        "title": "Push Space",
+        "category": "Genie",
+        "icon": "$(cloud-upload)"
+      },
+      {
+        "command": "genieStudio.createSpaceFromFile",
+        "title": "Create Space from File",
+        "category": "Genie"
+      },
+      {
+        "command": "genieStudio.cloneSpace",
+        "title": "Clone Space to Another Workspace",
+        "category": "Genie",
+        "icon": "$(copy)"
+      },
+      {
+        "command": "genieStudio.diffWithRemote",
+        "title": "Diff with Remote",
+        "category": "Genie"
+      },
+      {
+        "command": "genieStudio.diffWithLocalFile",
+        "title": "Diff with Local File",
+        "category": "Genie"
+      },
+      {
+        "command": "genieStudio.validateFile",
+        "title": "Validate File",
+        "category": "Genie"
+      },
+      {
+        "command": "genieStudio.formatFile",
+        "title": "Format File",
+        "category": "Genie"
+      },
+      {
+        "command": "genieStudio.insertId",
+        "title": "Insert ID",
+        "category": "Genie"
+      },
+      {
+        "command": "genieStudio.openChat",
+        "title": "Open Chat",
+        "category": "Genie",
+        "icon": "$(comment-discussion)"
+      },
+      {
+        "command": "genieStudio.askGenie",
+        "title": "Ask Genie",
+        "category": "Genie"
+      },
+      {
+        "command": "genieStudio.exportConversation",
+        "title": "Export Conversation as Markdown",
+        "category": "Genie"
+      },
+      {
+        "command": "genieStudio.runBenchmarks",
+        "title": "Run Benchmarks (Beta)",
+        "category": "Genie",
+        "icon": "$(beaker)"
+      },
+      {
+        "command": "genieStudio.trashSpace",
+        "title": "Trash Space",
+        "category": "Genie",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "genieStudio.openSpaceInBrowser",
+        "title": "Open Space in Browser",
+        "category": "Genie",
+        "icon": "$(link-external)"
+      },
+      {
+        "command": "genieStudio.copySpaceId",
+        "title": "Copy Space ID",
+        "category": "Genie",
+        "icon": "$(copy)"
+      },
+      {
+        "command": "genieStudio.checkSyncStatus",
+        "title": "Check Sync Status",
+        "category": "Genie",
+        "icon": "$(sync)"
+      },
+      {
+        "command": "genieStudio.openTreeItem",
+        "title": "Open Configuration Item",
+        "category": "Genie"
+      },
+      {
+        "command": "genieStudio.showLog",
+        "title": "Show Log",
+        "category": "Genie"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "genieStudio.openTreeItem",
+          "when": "false"
+        },
+        {
+          "command": "genieStudio.pushSpace",
+          "when": "resourceFilename =~ /\\.geniespace\\.json$/ && resourceScheme == file"
+        },
+        {
+          "command": "genieStudio.createSpaceFromFile",
+          "when": "resourceFilename =~ /\\.geniespace\\.json$/ && resourceScheme == file"
+        },
+        {
+          "command": "genieStudio.diffWithRemote",
+          "when": "resourceFilename =~ /\\.geniespace\\.json$/ && resourceScheme == file"
+        },
+        {
+          "command": "genieStudio.validateFile",
+          "when": "resourceFilename =~ /\\.geniespace\\.json$/ && resourceScheme == file"
+        },
+        {
+          "command": "genieStudio.formatFile",
+          "when": "resourceFilename =~ /\\.geniespace\\.json$/ && resourceScheme == file"
+        },
+        {
+          "command": "genieStudio.insertId",
+          "when": "resourceFilename =~ /\\.geniespace\\.json$/ && resourceScheme == file"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "genieStudio.pushSpace",
+          "when": "resourceFilename =~ /\\.geniespace\\.json$/ && resourceScheme == file",
+          "group": "navigation"
+        },
+        {
+          "command": "genieStudio.diffWithRemote",
+          "when": "resourceFilename =~ /\\.geniespace\\.json$/ && resourceScheme == file",
+          "group": "navigation"
+        },
+        {
+          "command": "genieStudio.validateFile",
+          "when": "resourceFilename =~ /\\.geniespace\\.json$/ && resourceScheme == file",
+          "group": "navigation"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "genieStudio.refreshWorkspaces",
+          "when": "view == genieStudio.workspaces",
+          "group": "navigation@1"
+        },
+        {
+          "command": "genieStudio.selectProfile",
+          "when": "view == genieStudio.workspaces",
+          "group": "navigation@2"
+        },
+        {
+          "command": "genieStudio.connectWithPat",
+          "when": "view == genieStudio.workspaces",
+          "group": "navigation@3"
+        },
+        {
+          "command": "genieStudio.pullSpace",
+          "when": "view == genieStudio.workspaces",
+          "group": "navigation@4"
+        },
+        {
+          "command": "genieStudio.refreshWorkspaces",
+          "when": "view == genieStudio.localSpaces",
+          "group": "navigation@1"
+        },
+        {
+          "command": "genieStudio.checkSyncStatus",
+          "when": "view == genieStudio.localSpaces",
+          "group": "navigation@2"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "genieStudio.selectProfile",
+          "when": "view == genieStudio.workspaces && viewItem =~ /^profile/",
+          "group": "inline"
+        },
+        {
+          "command": "genieStudio.refreshWorkspaces",
+          "when": "view == genieStudio.workspaces && viewItem =~ /^profile/",
+          "group": "navigation@1"
+        },
+        {
+          "command": "genieStudio.openChat",
+          "when": "view == genieStudio.workspaces && viewItem =~ /^space/",
+          "group": "inline"
+        },
+        {
+          "command": "genieStudio.openChat",
+          "when": "view == genieStudio.workspaces && viewItem =~ /^space/",
+          "group": "navigation@0"
+        },
+        {
+          "command": "genieStudio.pullSpace",
+          "when": "view == genieStudio.workspaces && viewItem =~ /^space/",
+          "group": "navigation@1"
+        },
+        {
+          "command": "genieStudio.diffWithLocalFile",
+          "when": "view == genieStudio.workspaces && viewItem == space.linked",
+          "group": "navigation@2"
+        },
+        {
+          "command": "genieStudio.runBenchmarks",
+          "when": "view == genieStudio.workspaces && viewItem =~ /^space/",
+          "group": "navigation@3"
+        },
+        {
+          "command": "genieStudio.cloneSpace",
+          "when": "view == genieStudio.workspaces && viewItem =~ /^space/",
+          "group": "navigation@4"
+        },
+        {
+          "command": "genieStudio.openSpaceInBrowser",
+          "when": "view == genieStudio.workspaces && viewItem =~ /^space/",
+          "group": "navigation@5"
+        },
+        {
+          "command": "genieStudio.copySpaceId",
+          "when": "view == genieStudio.workspaces && viewItem =~ /^space/",
+          "group": "navigation@6"
+        },
+        {
+          "command": "genieStudio.trashSpace",
+          "when": "view == genieStudio.workspaces && viewItem =~ /^space/",
+          "group": "trash"
+        },
+        {
+          "command": "genieStudio.pushSpace",
+          "when": "view == genieStudio.localSpaces && viewItem =~ /^localFile/",
+          "group": "inline"
+        },
+        {
+          "command": "genieStudio.diffWithRemote",
+          "when": "view == genieStudio.localSpaces && viewItem =~ /^localFile/",
+          "group": "navigation@1"
+        },
+        {
+          "command": "genieStudio.validateFile",
+          "when": "view == genieStudio.localSpaces && viewItem =~ /^localFile/",
+          "group": "navigation@2"
+        },
+        {
+          "command": "genieStudio.formatFile",
+          "when": "view == genieStudio.localSpaces && viewItem =~ /^localFile/",
+          "group": "navigation@3"
+        },
+        {
+          "command": "genieStudio.createSpaceFromFile",
+          "when": "view == genieStudio.localSpaces && viewItem == localFile",
+          "group": "navigation@4"
+        },
+        {
+          "command": "genieStudio.openChat",
+          "when": "view == genieStudio.localSpaces && viewItem == localFile.linked",
+          "group": "navigation@5"
+        }
+      ]
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "genieStudio",
+          "title": "Genie Space Studio",
+          "icon": "media/genie.svg"
+        }
+      ]
+    },
+    "views": {
+      "genieStudio": [
+        {
+          "id": "genieStudio.workspaces",
+          "name": "Workspaces",
+          "icon": "media/genie.svg"
+        },
+        {
+          "id": "genieStudio.localSpaces",
+          "name": "Local Spaces",
+          "icon": "media/genie.svg"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "genieStudio.workspaces",
+        "contents": "No Databricks profiles were found. Select a CLI profile or connect with a workspace URL and a personal access token.\n[Select Profile](command:genieStudio.selectProfile)\n[Connect with Host and PAT](command:genieStudio.connectWithPat)\nSet up the CLI with the [Databricks CLI authentication docs](https://docs.databricks.com/aws/en/dev-tools/cli/authentication)."
+      },
+      {
+        "view": "genieStudio.localSpaces",
+        "contents": "No *.geniespace.json files are in this workspace yet.\n[Pull Space…](command:genieStudio.pullSpace)\nBrowse spaces in the Workspaces view to pull one."
+      }
+    ],
+    "jsonValidation": [
+      {
+        "fileMatch": "*.geniespace.json",
+        "url": "./schemas/geniespace.schema.json"
+      }
+    ],
+    "configuration": {
+      "title": "Genie Space Studio",
+      "properties": {
+        "genieStudio.databricksCliPath": {
+          "type": "string",
+          "default": "databricks",
+          "description": "Path to the Databricks CLI executable, used for `databricks auth token` and profiles that use the CLI."
+        },
+        "genieStudio.azureCliPath": {
+          "type": "string",
+          "default": "az",
+          "description": "Path to the Azure CLI executable, used for profiles that authenticate with `auth_type = azure-cli`."
+        },
+        "genieStudio.pollTimeoutSeconds": {
+          "type": "number",
+          "default": 600,
+          "minimum": 10,
+          "description": "How long to wait for a Genie answer or benchmark evaluation run before giving up."
+        },
+        "genieStudio.spacesFolder": {
+          "type": "string",
+          "default": "genie",
+          "description": "Workspace-relative folder that pulled Genie space files are written to."
+        },
+        "genieStudio.requestTimeoutSeconds": {
+          "type": "number",
+          "default": 60,
+          "minimum": 5,
+          "description": "Timeout for a single Databricks REST request."
+        }
+      }
+    }
+  }
+}
